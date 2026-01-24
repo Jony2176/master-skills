@@ -1,0 +1,66 @@
+{
+  "openrouter_free_models": {
+    "recommended": [
+      {
+        "id": "google/gemma-2-9b-it:free",
+        "name": "Google Gemma 2 9B",
+        "description": "Excellent general-purpose model, good balance of speed and quality",
+        "context_length": 8192,
+        "best_for": ["general tasks", "summarization", "Q&A"]
+      },
+      {
+        "id": "mistralai/mistral-7b-instruct:free",
+        "name": "Mistral 7B Instruct",
+        "description": "Strong reasoning and code capabilities",
+        "context_length": 32768,
+        "best_for": ["code analysis", "reasoning", "math"]
+      },
+      {
+        "id": "meta-llama/llama-3.2-3b-instruct:free",
+        "name": "Meta Llama 3.2 3B",
+        "description": "Fast and efficient, good for simple tasks",
+        "context_length": 131072,
+        "best_for": ["quick queries", "classification", "extraction"]
+      }
+    ],
+    "all_free": [
+      {
+        "id": "google/gemma-2-9b-it:free",
+        "name": "Google Gemma 2 9B"
+      },
+      {
+        "id": "meta-llama/llama-3.2-3b-instruct:free",
+        "name": "Meta Llama 3.2 3B"
+      },
+      {
+        "id": "qwen/qwen-2-7b-instruct:free",
+        "name": "Qwen 2 7B"
+      },
+      {
+        "id": "mistralai/mistral-7b-instruct:free",
+        "name": "Mistral 7B Instruct"
+      },
+      {
+        "id": "microsoft/phi-3-mini-128k-instruct:free",
+        "name": "Microsoft Phi-3 Mini 128K"
+      },
+      {
+        "id": "huggingfaceh4/zephyr-7b-beta:free",
+        "name": "HuggingFace Zephyr 7B"
+      },
+      {
+        "id": "openchat/openchat-7b:free",
+        "name": "OpenChat 7B"
+      },
+      {
+        "id": "nousresearch/nous-capybara-7b:free",
+        "name": "Nous Capybara 7B"
+      }
+    ]
+  },
+  "usage_notes": {
+    "rate_limits": "Free models have rate limits. Use verbose=True to monitor.",
+    "context": "For very long contexts, prefer models with larger context windows.",
+    "batching": "Use llm_query_batched() for multiple queries to improve efficiency."
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "name": "Postiz HTTP Request - TESTED & WORKING",
+  "description": "Nodo HTTP Request probado y funcionando para publicar en Postiz. Incluye el Code Node para construir el body correctamente.",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "content",
+              "value": "🚀 Test desde n8n + Postiz - NEXUM Labs funcionando! #Marketing #Automation #LegalTech",
+              "type": "string"
+            },
+            {
+              "name": "selected_channel",
+              "value": "linkedin",
+              "type": "string"
+            },
+            {
+              "name": "integration_id",
+              "value": "cmixw6xwz0001pb7wh3ejei2t",
+              "type": "string"
+            },
+            {
+              "name": "scheduled_at",
+              "value": "={{ $now.plus(1, 'hours').toISO() }}",
+              "type": "string"
+            },
+            {
+              "name": "channel_name",
+              "value": "LinkedIn",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-data",
+      "name": "📝 Set Post Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Preparar body para Postiz API\nconst data = $('📝 Set Post Data').first().json;\n\nconst platformSettings = {\n  'linkedin': { '__type': 'linkedin', 'post_as_images_carousel': false },\n  'linkedin-page': { '__type': 'linkedin-page', 'post_as_images_carousel': false },\n  'facebook': { '__type': 'facebook' },\n  'instagram': { '__type': 'instagram', 'post_type': 'post' },\n  'tiktok': { \n    '__type': 'tiktok',\n    'privacy_level': 'PUBLIC_TO_EVERYONE',\n    'duet': true,\n    'stitch': true,\n    'comment': true\n  },\n  'youtube': {\n    '__type': 'youtube',\n    'title': (data.content || '').substring(0, 100),\n    'type': 'public',\n    'selfDeclaredMadeForKids': 'no'\n  },\n  'x': { '__type': 'x', 'who_can_reply_post': 'everyone' }\n};\n\nconst channelKey = data.selected_channel || 'linkedin';\nconst settings = platformSettings[channelKey] || { '__type': channelKey };\n\nconst postBody = {\n  type: 'schedule',  // or 'now' for immediate\n  date: data.scheduled_at,\n  shortLink: false,\n  tags: [],\n  posts: [{\n    integration: {\n      id: data.integration_id\n    },\n    value: [{\n      content: data.content || '',\n      image: []  // Must be array, even if empty\n    }],\n    settings: settings\n  }]\n};\n\nreturn {\n  json: {\n    postBody,\n    channel: data.channel_name,\n    integration_id: data.integration_id\n  }\n};"
+      },
+      "id": "build-body",
+      "name": "🔨 Build Postiz Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://168.231.98.115:5000/api/public/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.postBody }}",
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "id": "postiz-request",
+      "name": "📮 Postiz: Programar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kATzk0oih0sOoQIw",
+          "name": "Postiz1"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{"node": "📝 Set Post Data", "type": "main", "index": 0}]]
+    },
+    "📝 Set Post Data": {
+      "main": [[{"node": "🔨 Build Postiz Body", "type": "main", "index": 0}]]
+    },
+    "🔨 Build Postiz Body": {
+      "main": [[{"node": "📮 Postiz: Programar", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "meta": {
+    "tested": "2025-12-14",
+    "notes": "Este workflow fue probado y funciona. IMPORTANTE: 1) Usar HTTP no HTTPS para comunicación interna, 2) jsonBody debe ser ={{ $json.postBody }} sin JSON.stringify, 3) image debe ser array incluso vacío []"
+  }
+}

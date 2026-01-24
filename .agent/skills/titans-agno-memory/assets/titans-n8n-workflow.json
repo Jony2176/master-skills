@@ -1,0 +1,185 @@
+{
+  "name": "Titans Memory Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "titans-store",
+        "options": {}
+      },
+      "id": "webhook-store",
+      "name": "Store Memory Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 140],
+      "webhookId": "titans-store"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://168.231.98.115:8888/store",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.body.text }) }}",
+        "options": {}
+      },
+      "id": "store-request",
+      "name": "Store in Titans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-store",
+      "name": "Respond Store",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "titans-query",
+        "options": {}
+      },
+      "id": "webhook-query",
+      "name": "Query Memory Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 340],
+      "webhookId": "titans-query"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://168.231.98.115:8888/memory",
+        "options": {}
+      },
+      "id": "query-request",
+      "name": "Query Titans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 340]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-query",
+      "name": "Respond Query",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 340]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "titans-status",
+        "options": {}
+      },
+      "id": "webhook-status",
+      "name": "Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 540],
+      "webhookId": "titans-status"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://168.231.98.115:8888/health",
+        "options": {}
+      },
+      "id": "status-request",
+      "name": "Titans Health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 540]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-status",
+      "name": "Respond Status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 540]
+    },
+    {
+      "parameters": {
+        "httpMethod": "DELETE",
+        "path": "titans-clear",
+        "options": {}
+      },
+      "id": "webhook-clear",
+      "name": "Clear Memory Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 740],
+      "webhookId": "titans-clear"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "http://168.231.98.115:8888/memory",
+        "options": {}
+      },
+      "id": "clear-request",
+      "name": "Clear Titans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 740]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-clear",
+      "name": "Respond Clear",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 740]
+    }
+  ],
+  "connections": {
+    "Store Memory Webhook": {
+      "main": [[{ "node": "Store in Titans", "type": "main", "index": 0 }]]
+    },
+    "Store in Titans": {
+      "main": [[{ "node": "Respond Store", "type": "main", "index": 0 }]]
+    },
+    "Query Memory Webhook": {
+      "main": [[{ "node": "Query Titans", "type": "main", "index": 0 }]]
+    },
+    "Query Titans": {
+      "main": [[{ "node": "Respond Query", "type": "main", "index": 0 }]]
+    },
+    "Status Webhook": {
+      "main": [[{ "node": "Titans Health", "type": "main", "index": 0 }]]
+    },
+    "Titans Health": {
+      "main": [[{ "node": "Respond Status", "type": "main", "index": 0 }]]
+    },
+    "Clear Memory Webhook": {
+      "main": [[{ "node": "Clear Titans", "type": "main", "index": 0 }]]
+    },
+    "Clear Titans": {
+      "main": [[{ "node": "Respond Clear", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

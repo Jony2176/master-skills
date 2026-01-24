@@ -1,0 +1,232 @@
+{
+  "name": "Upload-Post Scheduled Content Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Check Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "list",
+        "tableId": "YOUR_TABLE_ID",
+        "options": {
+          "filterByFormula": "AND({Status}='Ready', {Scheduled Time}<NOW())"
+        }
+      },
+      "id": "get-posts",
+      "name": "Get Ready Posts from Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "AIRTABLE_CRED",
+          "name": "Airtable Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-batches",
+      "name": "Process One at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\n// Map Airtable fields to Upload-Post params\nconst platforms = (item.Platforms || 'tiktok').split(',').map(p => p.trim().toLowerCase());\n\nreturn [{\n  json: {\n    record_id: item.id,\n    user: item.Profile || 'default',\n    platforms: platforms,\n    video_url: item['Video URL'],\n    title: item.Caption || item.Title,\n    description: item.Description || '',\n    hashtags: item.Hashtags || ''\n  }\n}];"
+      },
+      "id": "map-fields",
+      "name": "Map to Upload-Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.upload-post.com/api/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "user",
+              "value": "={{ $json.user }}"
+            },
+            {
+              "name": "platform[]",
+              "value": "={{ $json.platforms[0] }}"
+            },
+            {
+              "name": "video",
+              "value": "={{ $json.video_url }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $json.title }} {{ $json.hashtags }}"
+            },
+            {
+              "name": "async_upload",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "upload-video",
+      "name": "Upload Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1120, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UPLOAD_POST_CRED",
+          "name": "Upload-Post API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "YOUR_TABLE_ID",
+        "id": "={{ $('Map to Upload-Post').item.json.record_id }}",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $json.success ? 'Published' : 'Failed' }}",
+            "Request ID": "={{ $json.request_id }}",
+            "Published At": "={{ $now.toISO() }}",
+            "Error": "={{ $json.error || '' }}"
+          }
+        }
+      },
+      "id": "update-status",
+      "name": "Update Airtable Status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [1340, 300],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "AIRTABLE_CRED",
+          "name": "Airtable Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "unit": "seconds",
+        "value": 3
+      },
+      "id": "rate-limit-wait",
+      "name": "Rate Limit Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1560, 300]
+    }
+  ],
+  "connections": {
+    "Check Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Get Ready Posts from Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ready Posts from Airtable": {
+      "main": [
+        [
+          {
+            "node": "Process One at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process One at a Time": {
+      "main": [
+        [
+          {
+            "node": "Map to Upload-Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to Upload-Post": {
+      "main": [
+        [
+          {
+            "node": "Upload Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Video": {
+      "main": [
+        [
+          {
+            "node": "Update Airtable Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Airtable Status": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rate Limit Delay": {
+      "main": [
+        [
+          {
+            "node": "Process One at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "scheduled-content-manager"
+  }
+}

@@ -1,0 +1,20 @@
+# Titans + AGNO Requirements
+# ==========================
+# Install with: pip install -r requirements.txt
+
+# Core
+titans-pytorch>=0.1.0
+agno>=1.0.0
+openai>=1.0.0
+
+# HTTP & API
+httpx>=0.25.0
+fastapi>=0.100.0
+uvicorn>=0.23.0
+pydantic>=2.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+
+# Optional: Better text encoding (recommended for production)
+# sentence-transformers>=2.0.0
