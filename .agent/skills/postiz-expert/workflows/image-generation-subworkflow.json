@@ -1,0 +1,427 @@
+{
+  "name": "Image Generation Subworkflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "/image-gen",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-image",
+      "name": "ðŸŒ Image Gen Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "prompt",
+              "value": "={{$json.prompt}}"
+            },
+            {
+              "name": "style",
+              "value": "={{$json.style || 'professional, modern, minimalist'}}"
+            },
+            {
+              "name": "content_id",
+              "value": "={{$json.content_id}}"
+            },
+            {
+              "name": "budget_mode",
+              "value": "={{$json.budget_mode || 'no_budget'}}"
+            },
+            {
+              "name": "workspace_id",
+              "value": "={{$json.workspace_id || 'nexum'}}"
+            }
+          ],
+          "number": [
+            {
+              "name": "count",
+              "value": "={{$json.count || 1}}"
+            }
+          ]
+        }
+      },
+      "id": "prepare-image-context",
+      "name": "ðŸ“‹ Prepare Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.budget_mode}}",
+              "operation": "equals",
+              "value2": "paid"
+            }
+          ]
+        }
+      },
+      "id": "budget-router",
+      "name": "ðŸ’° Budget Router",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.gemini.google.com/v1/imagen",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": \"{{$json.prompt}}\",\n  \"style\": \"{{$json.style}}\",\n  \"negative_prompt\": \"low quality, blurry, distorted, unprofessional\",\n  \"width\": 1024,\n  \"height\": 1024,\n  \"num_images\": {{$json.count}},\n  \"guidance_scale\": 7.5\n}",
+        "options": {
+          "timeout": 30000,
+          "retry": {
+            "retryCount": 2,
+            "retryInterval": 2000
+          }
+        }
+      },
+      "id": "gemini-nano",
+      "name": "ðŸŽ¨ Gemini Nano Banana",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [550, 250],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{GEMINI_CREDENTIALS_ID}}",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text_prompts\": [\n    {\n      \"text\": \"{{$json.prompt}}, {{$json.style}}\",\n      \"weight\": 1\n    },\n    {\n      \"text\": \"blurry, bad quality, amateur\",\n      \"weight\": -1\n    }\n  ],\n  \"cfg_scale\": 7,\n  \"height\": 1024,\n  \"width\": 1024,\n  \"samples\": {{$json.count}},\n  \"steps\": 30\n}",
+        "options": {
+          "timeout": 30000,
+          "retry": {
+            "retryCount": 2,
+            "retryInterval": 2000
+          }
+        }
+      },
+      "id": "stable-diffusion",
+      "name": "ðŸ–¼ï¸ Stable Diffusion (Free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [550, 350],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{STABILITY_CREDENTIALS_ID}}",
+          "name": "Stability API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$statusCode}}",
+              "operation": "equal",
+              "value2": 200
+            }
+          ]
+        }
+      },
+      "id": "check-gemini-success",
+      "name": "âœ… Gemini Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [700, 250]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "generator",
+              "value": "gemini_nano"
+            },
+            {
+              "name": "status",
+              "value": "success"
+            }
+          ]
+        },
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "id": "format-gemini-response",
+      "name": "ðŸ“¦ Format Gemini Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "generator",
+              "value": "stable_diffusion"
+            },
+            {
+              "name": "status",
+              "value": "success"
+            }
+          ]
+        },
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "id": "format-stable-response",
+      "name": "ðŸ“¦ Format Stable Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 350]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex",
+        "options": {}
+      },
+      "id": "merge-responses",
+      "name": "ðŸ”€ Merge Responses",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "dataTable": {
+          "__rl": true,
+          "value": "assets",
+          "mode": "list"
+        },
+        "operation": "create",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{$uuid}}",
+            "workspace_id": "={{$json.workspace_id}}",
+            "type": "image",
+            "storage_url": "={{$json.image_url}}",
+            "meta_json": "={{JSON.stringify({generator: $json.generator, prompt: $json.prompt, style: $json.style})}}",
+            "post_id": "={{$json.content_id}}",
+            "campaign_id": "",
+            "created_at": "={{$now.toISO()}}"
+          }
+        }
+      },
+      "id": "save-to-assets",
+      "name": "ðŸ’¾ Save to Assets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [1150, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "success"
+            },
+            {
+              "name": "message",
+              "value": "Images generated successfully"
+            }
+          ],
+          "number": [
+            {
+              "name": "images_count",
+              "value": "={{$items().length}}"
+            }
+          ]
+        },
+        "options": {
+          "include": "selected",
+          "includeFields": "status,message,images,images_count,generator"
+        }
+      },
+      "id": "prepare-response",
+      "name": "ðŸŽ¨ Prepare Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1300, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "failed"
+            },
+            {
+              "name": "message",
+              "value": "Image generation failed"
+            },
+            {
+              "name": "error",
+              "value": "={{$json.error || 'Unknown error'}}"
+            }
+          ]
+        }
+      },
+      "id": "error-response",
+      "name": "âŒ Error Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [850, 450]
+    }
+  ],
+  "connections": {
+    "ðŸŒ Image Gen Webhook": {
+      "main": [
+        [
+          {
+            "node": "ðŸ“‹ Prepare Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ“‹ Prepare Context": {
+      "main": [
+        [
+          {
+            "node": "ðŸ’° Budget Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ’° Budget Router": {
+      "main": [
+        [
+          {
+            "node": "ðŸŽ¨ Gemini Nano Banana",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ðŸ–¼ï¸ Stable Diffusion (Free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸŽ¨ Gemini Nano Banana": {
+      "main": [
+        [
+          {
+            "node": "âœ… Gemini Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "âœ… Gemini Success?": {
+      "main": [
+        [
+          {
+            "node": "ðŸ“¦ Format Gemini Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ðŸ–¼ï¸ Stable Diffusion (Free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ–¼ï¸ Stable Diffusion (Free)": {
+      "main": [
+        [
+          {
+            "node": "ðŸ“¦ Format Stable Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ“¦ Format Gemini Response": {
+      "main": [
+        [
+          {
+            "node": "ðŸ”€ Merge Responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ“¦ Format Stable Response": {
+      "main": [
+        [
+          {
+            "node": "ðŸ”€ Merge Responses",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "ðŸ”€ Merge Responses": {
+      "main": [
+        [
+          {
+            "node": "ðŸ’¾ Save to Assets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ðŸ’¾ Save to Assets": {
+      "main": [
+        [
+          {
+            "node": "ðŸŽ¨ Prepare Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "image-generation-subworkflow-v1"
+  },
+  "versionId": "1.0.0"
+}

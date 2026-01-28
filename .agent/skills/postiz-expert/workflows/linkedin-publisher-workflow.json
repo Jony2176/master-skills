@@ -1,0 +1,199 @@
+{
+  "name": "LinkedIn Publisher Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "/linkedin/publish",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "linkedin-webhook",
+      "name": "ðŸŒ LinkedIn Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "post_id",
+              "value": "={{$json.post_id}}"
+            },
+            {
+              "name": "content",
+              "value": "={{$json.content}}"
+            },
+            {
+              "name": "workspace_id",
+              "value": "={{$json.workspace_id || 'nexum'}}"
+            },
+            {
+              "name": "publish_type",
+              "value": "={{$json.publish_type || 'immediate'}}"
+            }
+          ]
+        }
+      },
+      "id": "prepare-linkedin",
+      "name": "ðŸ“‹ Prepare LinkedIn Post",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.linkedin.com/v2/me",
+        "authentication": "oAuth2",
+        "options": {}
+      },
+      "id": "get-profile",
+      "name": "ðŸ‘¤ Get LinkedIn Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [400, 300],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "{{LINKEDIN_OAUTH_ID}}",
+          "name": "LinkedIn OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "author_urn",
+              "value": "urn:li:person:{{$json.id}}"
+            },
+            {
+              "name": "visibility",
+              "value": "PUBLIC"
+            }
+          ]
+        }
+      },
+      "id": "set-author",
+      "name": "ðŸ‘¤ Set Author URN",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [550, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "oAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"{{$json.author_urn}}\",\n  \"lifecycleState\": \"PUBLISHED\",\n  \"specificContent\": {\n    \"com.linkedin.ugc.ShareContent\": {\n      \"shareCommentary\": {\n        \"text\": \"{{$json.content}}\"\n      },\n      \"shareMediaCategory\": \"NONE\"\n    }\n  },\n  \"visibility\": {\n    \"com.linkedin.ugc.MemberNetworkVisibility\": \"{{$json.visibility}}\"\n  }\n}",
+        "options": {
+          "headers": {
+            "entries": [
+              {
+                "name": "X-Restli-Protocol-Version",
+                "value": "2.0.0"
+              }
+            ]
+          }
+        }
+      },
+      "id": "post-to-linkedin",
+      "name": "ðŸ“¤ Post to LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [700, 300],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "{{LINKEDIN_OAUTH_ID}}",
+          "name": "LinkedIn OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTable": {
+          "__rl": true,
+          "value": "publishing_schedule",
+          "mode": "list"
+        },
+        "operation": "update",
+        "columnToMatch": {
+          "__rl": true,
+          "value": "post_id",
+          "mode": "list"
+        },
+        "valueToMatch": "={{$json.post_id}}",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "published",
+            "published_at": "={{$now.toISO()}}",
+            "linkedin_post_id": "={{$json.id}}"
+          }
+        }
+      },
+      "id": "update-schedule",
+      "name": "ðŸ“… Update Schedule",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "success"
+            },
+            {
+              "name": "message",
+              "value": "Post published to LinkedIn successfully"
+            },
+            {
+              "name": "linkedin_post_id",
+              "value": "={{$json.id}}"
+            },
+            {
+              "name": "post_url",
+              "value": "={{$json.entityUrn}}"
+            }
+          ]
+        }
+      },
+      "id": "success-response",
+      "name": "âœ… Success Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "ðŸŒ LinkedIn Webhook": {
+      "main": [[{"node": "ðŸ“‹ Prepare LinkedIn Post", "type": "main", "index": 0}]]
+    },
+    "ðŸ“‹ Prepare LinkedIn Post": {
+      "main": [[{"node": "ðŸ‘¤ Get LinkedIn Profile", "type": "main", "index": 0}]]
+    },
+    "ðŸ‘¤ Get LinkedIn Profile": {
+      "main": [[{"node": "ðŸ‘¤ Set Author URN", "type": "main", "index": 0}]]
+    },
+    "ðŸ‘¤ Set Author URN": {
+      "main": [[{"node": "ðŸ“¤ Post to LinkedIn", "type": "main", "index": 0}]]
+    },
+    "ðŸ“¤ Post to LinkedIn": {
+      "main": [[{"node": "ðŸ“… Update Schedule", "type": "main", "index": 0}]]
+    },
+    "ðŸ“… Update Schedule": {
+      "main": [[{"node": "âœ… Success Response", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0"
+}
